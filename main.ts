@@ -4,12 +4,18 @@
 // game/ and screenshots/ from beside this file to /output and writes /output/dossier.json, the
 // summary the judge reads, with the vendored make.fun library.
 //
-// SHIFTWORD — ENTRY 2 (Proposal A, Endo design §13.2): guess the secret 5-letter word in
-// 6 guesses. Colours ALWAYS judge the original (base) word, so feedback never goes stale —
-// but the secret ROTATES one place to the left after every guess, and a guess only WINS
-// when it matches the secret's current SHIFTED form. Typing the base word at the wrong
-// shift scores five greens and does not win. The player holds 1 Freeze token to stop one
-// rotation. Rules, controls and the twist are written on the game screen itself.
+// SHIFTWORD — ENTRY 3 (Endo desain lompatan, presentasi berubah — logika Proposal A
+// TIDAK berubah dari Entry 2): guess the secret 5-letter word in 6 guesses. Colours
+// ALWAYS judge the original (base) word, so feedback never goes stale — but the secret
+// ROTATES one place to the left after every guess, and a guess only WINS when it matches
+// the secret's current SHIFTED form. Typing the base word at the wrong shift scores five
+// greens and does not win. The player holds 1 Freeze token to stop one rotation.
+// What Entry 3 changes is PRESENTATION (R1: Entry 2 ranked 3788/5.671, judge 45.5458% —
+// the twist was explained in prose, not shown in pixels): a cover screen that SHOWS the
+// shift (base word -> rotated form, big arrow), one rule sentence, a visible freeze token;
+// frozen tiles when Freeze is armed; a SHIFT meter as the only shift readout; a big win
+// screen (SCORE, guesses used, final shift, winning row as proof). Three screenshots:
+// cover / mid-decision / win, staged by shots.js from the real rules.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -33,7 +39,8 @@ if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), joi
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
 // files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
-// screenshots/ and dossier.json).
+// screenshots/ and dossier.json). Entry 3 ships exactly 3 screenshots (1-cover, 2-mid, 3-win), each staged by
+// shots.js from the real rules — never edit, composite or reuse an older shot.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
