@@ -22,6 +22,7 @@ export const PALETTE = {
   absent: '#4a4e69',
   accent: '#ee6c4d',
   freeze: '#6ec6e8',
+  frozen: '#2e5a7a',
   key: '#3d4266',
   keyText: '#f4f1de',
 };
@@ -38,3 +39,23 @@ export const RULES_LINES = [
   'Colors always judge the ORIGINAL word — but to WIN, type the SHIFTED form ↻!',
   '❄ FREEZE: press 0 or tap FREEZE, once. Green = right spot · Yellow = in word · Gray = no.',
 ];
+
+/**
+ * Entry 3 cover (Endo §2): the ONE rule sentence on the cover, big. The
+ * "colors judge ORIGINAL" line stays in the in-play panel above, never on
+ * the cover — the cover shows the twist, it does not explain it in prose.
+ */
+export const COVER_RULE = 'Tebak kata 5 huruf — tiap tebakan menggeser kata. FREEZE membekukannya.';
+
+/** The shift the cover hero demonstrates: base word -> rotated twice. */
+export const COVER_SHIFT_DEMO = 2;
+
+/**
+ * P0 FIX (Darul gate 23:05 WIB, 2026-12-04): the cover hero MUST use this
+ * FIXED demo word and NEVER state.secret. The first build computed the hero
+ * from the live secret, so the cover itself printed FIXES -> XESFI and a
+ * player could read it and win on guess 1 (score 600, 3/3 seeds) — the same
+ * P0 class Darul caught in E1 ("was: FIXES", 05:47 WIB). The secret stays
+ * secret until the win/loss screen reveals it.
+ */
+export const COVER_DEMO_WORD = 'PLACE';

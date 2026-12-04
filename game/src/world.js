@@ -54,6 +54,7 @@ export function createWorld(random) {
     won: false,
     over: false,
     message: '',
+    score: 0, // Entry 3: the win score, stored so the big win screen reads it (field only — the formula is unchanged)
   };
 
   function reset() {
@@ -67,6 +68,7 @@ export function createWorld(random) {
     state.won = false;
     state.over = false;
     state.message = '';
+    state.score = 0;
   }
 
   function typeLetter(ch) {
@@ -114,6 +116,7 @@ export function createWorld(random) {
       state.won = true;
       state.over = true;
       const score = (MAX_GUESSES + 1 - state.guesses.length) * 100;
+      state.score = score;
       state.message = `${state.secret} → ${guess} · Shift ${state.rotations} · in ${state.guesses.length} guesses · Score ${score}`;
       return 'won';
     }

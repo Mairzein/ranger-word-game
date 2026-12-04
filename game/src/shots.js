@@ -1,52 +1,47 @@
-// Screenshot scenes behind ?shot=start|play|end (with &seed=N).
+// Screenshot scenes behind ?shot=cover|mid|win (with &seed=N).
 // Each scene plays the REAL rules forward from a fresh world with a simple
 // deterministic player, so the frame is what a short game really looks like
-// and the same seed always gives the same frame. Entry 2 scenes follow
-// Endo §13.3 (the panel changed, so every shot is re-staged):
-// - start (cover): the version-A rules panel readable in full + one guess
-//   already scored in colour against the base word.
-// - play: the SHIFT moment — one guess in, the indicator reads Shift: 1,
-//   the Freeze token armed, and the second guess half-typed.
-// - end: the WIN frame — the player types the shifted form and the banner
-//   message shows "BASE → SHIFTED · Shift N · in K guesses · Score S".
+// and the same seed always gives the same frame. Entry 3 scenes follow
+// Endo §2-§4 (the twist is shown, not explained):
+// - cover: a fresh world on the cover screen — the shift hero (base word ->
+//   rotated-twice form), one rule sentence, a visible freeze token.
+// - mid: the real decision — four honest probes with varied colour feedback,
+//   Freeze armed (the typed tiles wear ice), the shifted form half-typed:
+//   guess 5 of 6, one chance left.
+// - win: four probes, then the player types the current shifted form and
+//   wins on guess 5 — the big score screen (score 200, shift 4, the real
+//   values the game itself reports).
+//
+// The probes are fixed words from the dictionary, chosen for varied
+// feedback against the base word — NOT the neighbour pattern (it degenerates
+// to the same word three times once the secret has rotated out of the list).
 
-import { WORDS } from './words.js';
+const PROBES = ['FLAGS', 'AFTER', 'DANCE', 'BASIS'];
 
 function typeWord(world, word) {
   for (const ch of word) world.typeLetter(ch);
   return world.submit();
 }
 
-/** A guess that is deliberately not the secret: the next word in the list. */
-function neighbourWord(world) {
-  const at = WORDS.indexOf(world.state.currentSecret);
-  return WORDS[(at + 1) % WORDS.length];
-}
-
 export function stageShot(name, world) {
   world.reset();
-  if (name === 'start') {
-    typeWord(world, neighbourWord(world));
-    return { screen: 'play' };
+  if (name === 'cover') {
+    return { screen: 'cover' };
   }
-  if (name === 'play') {
-    typeWord(world, neighbourWord(world));
+  if (name === 'mid') {
+    for (const probe of PROBES) typeWord(world, probe);
     world.useFreeze();
-    // Half-type the second guess so the board shows live input too.
-    const second = neighbourWord(world);
-    world.typeLetter(second[0]);
-    world.typeLetter(second[1]);
-    world.typeLetter(second[2]);
+    // Half-type the current shifted form: 3 of 5 letters in, cursor on the 4th.
+    const form = world.state.currentSecret;
+    world.typeLetter(form[0]);
+    world.typeLetter(form[1]);
+    world.typeLetter(form[2]);
     return { screen: 'play' };
   }
-  if (name === 'end') {
-    // Two honest probes against the base word, then the player — who by now
-    // knows the base — types its current shifted form and wins. The win
-    // message on screen is the game's own: base → form, Shift, Score.
-    typeWord(world, neighbourWord(world));
-    typeWord(world, neighbourWord(world));
+  if (name === 'win') {
+    for (const probe of PROBES) typeWord(world, probe);
     if (!world.state.over) typeWord(world, world.state.currentSecret);
-    return { screen: 'play' };
+    return { screen: 'win' };
   }
   return { screen: 'play' };
 }
