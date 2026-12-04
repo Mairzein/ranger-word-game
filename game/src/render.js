@@ -84,11 +84,13 @@ export function createRenderer(canvas) {
       }
       if (guess) {
         // Shift indicator ONLY — how many rotations the secret had already made
-        // when this row was scored. This is fair tracking information (the
-        // player can un-shift the feedback in their head); the secret itself
-        // is NEVER drawn. (Darul P0 fix, 05:47 WIB: the previous build printed
-        // the secret here — a guaranteed win on guess 2.)
-        text(`scored at shift ${guess.shift} ↻`, BOARD_X + BOARD_W + 26, BOARD_Y + row * (TILE + GAP) + TILE / 2, 20, PALETTE.muted, 'left');
+        // when this row was played, i.e. which shifted form would have won on
+        // that row. (Entry 2: the row's colours are judged against the BASE
+        // word, so the label no longer says "scored at".) This is fair tracking
+        // information; the secret itself is NEVER drawn. (Darul P0 fix,
+        // 05:47 WIB: an earlier build printed the secret here — a guaranteed
+        // win on guess 2.)
+        text(`shift ${guess.shift} ↻`, BOARD_X + BOARD_W + 26, BOARD_Y + row * (TILE + GAP) + TILE / 2, 20, PALETTE.muted, 'left');
       }
     }
     // Rotation arrow under the board: shows the twist moving, or FREEZE holding it.

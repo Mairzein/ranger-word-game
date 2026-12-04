@@ -28,9 +28,13 @@ export const PALETTE = {
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
-/** The 3-line how-to-play panel, drawn ON the game screen at all times (judge criteria 1). */
+/**
+ * The 3-line how-to-play panel, drawn ON the game screen at all times (judge criteria 1).
+ * Entry 2 (Proposal A, Endo §13.2 point 4): the panel text is version A, verbatim —
+ * colours judge the original word, but the win needs the shifted form.
+ */
 export const RULES_LINES = [
-  'RULES: Guess the secret 5-letter word. You have 6 guesses.',
-  'TWIST: After every guess the secret ROTATES 1 place ->  (watch the arrow!)',
-  'FREEZE: Press 0 or tap FREEZE once to stop the next rotation. Any letters = a guess.',
+  'Guess the 5-letter word in 6 tries. Type + ENTER.',
+  'Colors always judge the ORIGINAL word — but to WIN, type the SHIFTED form ↻!',
+  '❄ FREEZE: press 0 or tap FREEZE, once. Green = right spot · Yellow = in word · Gray = no.',
 ];

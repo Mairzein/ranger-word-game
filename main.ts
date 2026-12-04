@@ -4,9 +4,12 @@
 // game/ and screenshots/ from beside this file to /output and writes /output/dossier.json, the
 // summary the judge reads, with the vendored make.fun library.
 //
-// SHIFTWORD: guess the secret 5-letter word in 6 guesses — but after every guess the secret
-// ROTATES one place to the left, and the player holds 1 Freeze token to stop one rotation.
-// Rules, controls and the twist are written on the game screen itself (the rules panel).
+// SHIFTWORD — ENTRY 2 (Proposal A, Endo design §13.2): guess the secret 5-letter word in
+// 6 guesses. Colours ALWAYS judge the original (base) word, so feedback never goes stale —
+// but the secret ROTATES one place to the left after every guess, and a guess only WINS
+// when it matches the secret's current SHIFTED form. Typing the base word at the wrong
+// shift scores five greens and does not win. The player holds 1 Freeze token to stop one
+// rotation. Rules, controls and the twist are written on the game screen itself.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

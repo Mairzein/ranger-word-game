@@ -1,12 +1,14 @@
 // Screenshot scenes behind ?shot=start|play|end (with &seed=N).
 // Each scene plays the REAL rules forward from a fresh world with a simple
 // deterministic player, so the frame is what a short game really looks like
-// and the same seed always gives the same frame:
-// - start: the board before any guess, rules panel visible (the cover).
-// - play: two guesses in, feedback colours showing, the secret has rotated,
-//   and the Freeze token is armed for the next guess.
-// - end: the player keeps guessing the (rotating) secret's neighbours until
-//   the game is won or the 6 guesses run out; the end banner is on screen.
+// and the same seed always gives the same frame. Entry 2 scenes follow
+// Endo §13.3 (the panel changed, so every shot is re-staged):
+// - start (cover): the version-A rules panel readable in full + one guess
+//   already scored in colour against the base word.
+// - play: the SHIFT moment — one guess in, the indicator reads Shift: 1,
+//   the Freeze token armed, and the second guess half-typed.
+// - end: the WIN frame — the player types the shifted form and the banner
+//   message shows "BASE → SHIFTED · Shift N · in K guesses · Score S".
 
 import { WORDS } from './words.js';
 
@@ -23,28 +25,27 @@ function neighbourWord(world) {
 
 export function stageShot(name, world) {
   world.reset();
+  if (name === 'start') {
+    typeWord(world, neighbourWord(world));
+    return { screen: 'play' };
+  }
   if (name === 'play') {
     typeWord(world, neighbourWord(world));
-    typeWord(world, neighbourWord(world));
     world.useFreeze();
-    // Half-type the third guess so the board shows live input too.
-    const third = neighbourWord(world);
-    world.typeLetter(third[0]);
-    world.typeLetter(third[1]);
-    world.typeLetter(third[2]);
+    // Half-type the second guess so the board shows live input too.
+    const second = neighbourWord(world);
+    world.typeLetter(second[0]);
+    world.typeLetter(second[1]);
+    world.typeLetter(second[2]);
     return { screen: 'play' };
   }
   if (name === 'end') {
-    // Chase the rotating secret: guess its neighbour each time; if a guess
-    // ever lands, stop there (a win); otherwise the 6 guesses run out.
-    for (let i = 0; i < 6 && !world.state.over; i += 1) {
-      typeWord(world, neighbourWord(world));
-    }
-    if (!world.state.over) {
-      // Neighbour guesses never win by construction unless a rotation made
-      // one equal; force a clean ending by guessing the secret itself.
-      typeWord(world, world.state.currentSecret);
-    }
+    // Two honest probes against the base word, then the player — who by now
+    // knows the base — types its current shifted form and wins. The win
+    // message on screen is the game's own: base → form, Shift, Score.
+    typeWord(world, neighbourWord(world));
+    typeWord(world, neighbourWord(world));
+    if (!world.state.over) typeWord(world, world.state.currentSecret);
     return { screen: 'play' };
   }
   return { screen: 'play' };

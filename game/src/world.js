@@ -1,9 +1,14 @@
-// SHIFTWORD rules and state, with no drawing and no browser in it.
+// SHIFTWORD — Entry 2 rules and state, with no drawing and no browser in it.
 //
-// The secret word does not sit still: after every guess it ROTATES one place
-// to the left (ABCDE -> BCDEA). Feedback for a guess is scored against the
-// secret as it stands at that moment, BEFORE that guess's rotation. The
-// player holds 1 FREEZE token per game: spending it skips the next rotation.
+// ENTRY 2 = Proposal A (Endo design §13.2, the ONLY change from Entry 1):
+// feedback for a guess is ALWAYS scored against the BASE word W (the secret
+// at Shift 0), so colours never go stale — but a guess only WINS when it
+// equals the secret's CURRENT shifted form, rotateLeft(W, rotations). Typing
+// the base word itself at Shift != 0 scores five greens yet does NOT win:
+// "Right word — wrong shift! Type the shifted form."
+// The base word still ROTATES one place to the left after every guess
+// (ABCDE -> BCDEA) for the win check. The player holds 1 FREEZE token per
+// game: spending it skips the next rotation.
 //
 // Feedback per letter: 'correct' (right letter, right place), 'present'
 // (letter is in the secret, another place, with duplicates counted the
@@ -93,32 +98,45 @@ export function createWorld(random) {
     if (state.over) return 'over';
     if (state.current.length < WORD_LEN) return 'short';
     const guess = state.current;
-    const targetNow = state.currentSecret;
-    const marks = scoreGuess(guess, targetNow);
+    // Proposal A: feedback is scored against the BASE word, always — the
+    // marks a player earns never go stale when the secret rotates.
+    const marks = scoreGuess(guess, state.secret);
     // Only the shift count is kept for display — NEVER the secret itself.
     // (Darul P0, 05:47 WIB: an earlier build printed the secret next to each
     // row and a player could win 10/10 on guess 2. The secret stays secret
     // until the game is over.)
     state.guesses.push({ word: guess, marks, shift: state.rotations });
     state.current = '';
-    if (guess === targetNow) {
+    // The win check comes FIRST, before the feedback is even looked at
+    // (Endo §13.2 point 3): the winning form usually scores mixed colours
+    // against the base, and it must still count as the win.
+    if (guess === state.currentSecret) {
       state.won = true;
       state.over = true;
-      state.message = `You got it in ${state.guesses.length}! The word was ${targetNow}.`;
+      const score = (MAX_GUESSES + 1 - state.guesses.length) * 100;
+      state.message = `${state.secret} → ${guess} · Shift ${state.rotations} · in ${state.guesses.length} guesses · Score ${score}`;
       return 'won';
     }
     if (state.guesses.length >= MAX_GUESSES) {
       state.over = true;
-      state.message = `Out of guesses! The word kept shifting - it ended as ${state.currentSecret}.`;
+      state.message = `Out of guesses! The word was ${state.secret} - its final shifted form was ${state.currentSecret}.`;
       return 'lost';
+    }
+    if (guess === state.secret) {
+      // Five greens against the base, but the base is not the winning form
+      // at this shift: the guess is spent, the message explains, and the
+      // rotation below still runs as normal.
+      state.message = 'Right word — wrong shift! Type the shifted form.';
+    } else if (state.frozenNext) {
+      state.message = 'FREEZE used - the word stayed still this time!';
+    } else {
+      state.message = 'The secret ROTATED 1 place!';
     }
     if (state.frozenNext) {
       state.frozenNext = false;
-      state.message = 'FREEZE used - the word stayed still this time!';
     } else {
       state.currentSecret = rotateLeft(state.currentSecret);
       state.rotations += 1;
-      state.message = 'The secret ROTATED 1 place!';
     }
     return 'guessed';
   }
