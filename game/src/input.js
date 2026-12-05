@@ -1,31 +1,64 @@
-// Keyboard input for SHIFTWORD. Physical keys are queued as plain events and
-// taken once by the loop, so a press between two frames is never lost and
-// never counted twice. The on-screen keyboard in render.js calls the same
-// queue through pushKey(), so mouse/touch and physical keys behave alike.
+// SHIFTWORD Entry 4 — input: physical keyboard + on-screen keyboard clicks.
+// Pure key handling (no DOM reads here except the canvas listener wiring in
+// main.js). Click hit-testing reuses the layout render.js draws, so what you
+// tap is exactly what you see.
+import { KEYBOARD_ROWS, WORD_LEN } from './config.js';
+import { addLetter, armFreeze, backspace, submitGuess } from './world.js';
+import { computeLayout } from './render.js';
 
-export function createInput() {
-  const queue = [];
-
-  window.addEventListener('keydown', (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === 'Enter') queue.push({ type: 'enter' });
-    else if (event.key === 'Backspace') queue.push({ type: 'backspace' });
-    else if (event.key === '0') queue.push({ type: 'freeze' });
-    else if (/^[a-zA-Z]$/.test(event.key)) queue.push({ type: 'letter', ch: event.key.toUpperCase() });
-    else return;
-    event.preventDefault();
-  });
-
-  return {
-    pushKey(key) {
-      if (key === 'ENTER') queue.push({ type: 'enter' });
-      else if (key === 'BACK') queue.push({ type: 'backspace' });
-      else if (key === 'FREEZE') queue.push({ type: 'freeze' });
-      else if (/^[A-Z]$/.test(key)) queue.push({ type: 'letter', ch: key });
-    },
-    /** All queued events since the last call. */
-    takeEvents() {
-      return queue.splice(0, queue.length);
-    },
-  };
+// Returns what happened: 'letter' | 'submit' | 'back' | 'freeze' | 'none'.
+export function handleKey(state, key) {
+  if (state.status === 'won' || state.status === 'lost') {
+    // Enter or Space restarts from the end screen.
+    if (key === 'Enter' || key === ' ') return 'again';
+    return 'none';
+  }
+  if (key === 'Enter') return submitGuess(state) ? 'submit' : 'none';
+  if (key === 'Backspace') {
+    backspace(state);
+    return 'back';
+  }
+  if (key === '0') return armFreeze(state) ? 'freeze' : 'none';
+  if (/^[a-zA-Z]$/.test(key) && state.current.length < WORD_LEN) {
+    addLetter(state, key);
+    return 'letter';
+  }
+  return 'none';
 }
+
+// Click at canvas coordinates (x, y) in the 768x480 view space.
+// Returns the same action tags as handleKey, plus 'again' on PLAY AGAIN.
+export function handleClick(state, x, y) {
+  const L = computeLayout();
+  if ((state.status === 'won' || state.status === 'lost') && L.again) {
+    const b = L.again;
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return 'again';
+    return 'none';
+  }
+  if (state.status !== 'playing') return 'none';
+  // FREEZE button.
+  const f = L.freeze;
+  if (x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) {
+    return armFreeze(state) ? 'freeze' : 'none';
+  }
+  // On-screen keyboard.
+  for (const row of L.keys) {
+    for (const k of row) {
+      if (x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h) {
+        if (k.label === 'ENTER') return submitGuess(state) ? 'submit' : 'none';
+        if (k.label === '\u232b') {
+          backspace(state);
+          return 'back';
+        }
+        if (state.current.length < WORD_LEN) {
+          addLetter(state, k.label.toLowerCase());
+          return 'letter';
+        }
+        return 'none';
+      }
+    }
+  }
+  return 'none';
+}
+
+export { KEYBOARD_ROWS };

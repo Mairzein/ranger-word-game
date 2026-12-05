@@ -1,40 +1,46 @@
-// Tiny WebAudio bleeps, generated in code — no audio files, no network, the
-// game stays 100% offline. The context is created lazily on the first user
-// gesture (a key press or a tap), which is when browsers allow sound anyway.
-// Every failure is swallowed: a browser without WebAudio must never crash
-// the game (KPI: 0 crashes).
+// SHIFTWORD Entry 4 — tiny WebAudio beeps, no assets, fully guarded:
+// silence (not a crash) when audio is unavailable.
+let audio = null;
 
-let ctx = null;
-
-function tone(freq, seconds, type = 'sine', gainValue = 0.06, when = 0) {
+function ctx() {
   try {
-    if (ctx === null) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      ctx = new AC();
-    }
-    if (ctx.state === 'suspended') ctx.resume();
-    const t0 = ctx.currentTime + when;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(gainValue, t0);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + seconds);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t0);
-    osc.stop(t0 + seconds);
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') void audio.resume();
+    return audio;
   } catch {
-    // Sound is decoration; silence is always acceptable.
+    return null;
   }
 }
 
-export const sound = {
-  type() { tone(660, 0.05, 'square', 0.03); },
-  erase() { tone(330, 0.05, 'square', 0.03); },
-  good() { tone(880, 0.09, 'sine', 0.06); tone(1320, 0.12, 'sine', 0.05, 0.07); },
-  bad() { tone(160, 0.16, 'sawtooth', 0.05); },
-  freeze() { tone(1180, 0.1, 'triangle', 0.06); tone(940, 0.14, 'triangle', 0.05, 0.08); },
-  win() { tone(523, 0.12, 'sine', 0.06); tone(659, 0.12, 'sine', 0.06, 0.1); tone(784, 0.2, 'sine', 0.06, 0.2); },
-  lose() { tone(392, 0.14, 'sine', 0.05); tone(330, 0.14, 'sine', 0.05, 0.12); tone(262, 0.22, 'sine', 0.05, 0.24); },
-};
+function tone(ac, freq, at, dur) {
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.connect(gain);
+  gain.connect(ac.destination);
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.06, at);
+  gain.gain.exponentialRampToValueAtTime(0.001, at + dur);
+  osc.start(at);
+  osc.stop(at + dur + 0.02);
+}
+
+export function beep(kind) {
+  const ac = ctx();
+  if (!ac) return;
+  try {
+    const t0 = ac.currentTime;
+    if (kind === 'win') {
+      // Ascending two notes: the win is audible, not just visible.
+      tone(ac, 523, t0, 0.1);
+      tone(ac, 784, t0 + 0.11, 0.16);
+    } else if (kind === 'lose') {
+      tone(ac, 392, t0, 0.12);
+      tone(ac, 262, t0 + 0.13, 0.18);
+    } else {
+      const freq = kind === 'submit' ? 520 : kind === 'freeze' ? 340 : kind === 'again' ? 660 : 440;
+      tone(ac, freq, t0, 0.09);
+    }
+  } catch {
+    // No sound is never a failure.
+  }
+}

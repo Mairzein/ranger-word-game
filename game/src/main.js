@@ -1,116 +1,76 @@
-// SHIFTWORD — boot and the one loop: queued input events are applied, then
-// the renderer paints the world. No animation loop is needed beyond input
-// (a word game is turn-based), but we repaint on requestAnimationFrame after
-// every event batch so feedback lands instantly, and once at boot so the
-// loading time can be measured and shown on screen.
-//
-// ENTRY 3: three screens (Endo §2-§4). The game opens on the COVER — the
-// shift hero, one rule sentence, a visible freeze token — and the first key
-// or tap enters play. A win switches to the big WIN screen. ?shot=cover|mid|win
-// (with &seed=N) stages that scene instead of running the loop, paints it
-// twice and sets window.__shotReady for a screenshot.
-import { SEED } from './config.js';
-import { createRandom } from './random.js';
-import { createWorld } from './world.js';
-import { createInput } from './input.js';
-import { SCREEN_COVER, SCREEN_PLAY, SCREEN_WIN, createRenderer } from './render.js';
+// SHIFTWORD Entry 4 — entry point. No cover screen: the game opens
+// directly on the play grid (Cabang C strip — every frame is gameplay).
+// `?shot=twist|mid|win&seed=...` stages a deterministic shot state and
+// renders it once; `window.__shotReady` signals the screenshot harness.
+import { ROTATION_FLASH_MS, SEED, VIEW_H, VIEW_W } from './config.js';
+import { newGame, tickFlash } from './world.js';
+import { drawGame } from './render.js';
+import { handleClick, handleKey } from './input.js';
 import { stageShot } from './shots.js';
-import { sound } from './sound.js';
-
-const bootStart = performance.now();
-const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : SEED;
+import { beep } from './sound.js';
 
 const canvas = document.getElementById('game');
-const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
-const renderer = createRenderer(canvas);
-let loadMs = 0;
-let screen = SCREEN_COVER;
+const ctx = canvas.getContext('2d');
+canvas.width = VIEW_W;
+canvas.height = VIEW_H;
+const statusEl = document.getElementById('status');
 
-function announce(message) {
-  status.textContent = message;
+const params = new URLSearchParams(location.search);
+const shotName = params.get('shot');
+const seed = Number(params.get('seed') || SEED) || SEED;
+
+let state = newGame(seed);
+let last = performance.now();
+
+// Screen-reader status line: the game state in words, updated on every
+// render (the canvas itself is silent to assistive tech).
+function announce(s) {
+  const bits = [`Guess ${s.guesses.length + 1} of 6`, `Shift ${s.rotations}`];
+  if (s.status === 'won') bits.push(`Solved, score ${s.score}`);
+  else if (s.status === 'lost') bits.push(`Out of guesses, the word was ${s.secret}`);
+  else if (s.message) bits.push(s.message);
+  statusEl.textContent = bits.join('. ');
 }
 
-function paint() {
-  if (loadMs === 0) loadMs = Math.max(1, Math.round(performance.now() - bootStart));
-  renderer.draw(world.state, loadMs, screen);
-}
+if (shotName) {
+  // Staged shot: drive the real game to the staged state, render once.
+  state = stageShot(seed, shotName);
+  drawGame(ctx, state);
+  announce(state);
+  window.__shotReady = true;
+} else {
+  const frame = (now) => {
+    const dt = Math.min(100, now - last);
+    last = now;
+    tickFlash(state, dt, ROTATION_FLASH_MS);
+    drawGame(ctx, state);
+    announce(state);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 
-function runShot(name) {
-  const staged = stageShot(name, world);
-  screen = staged.screen;
-  let painted = 0;
-  function shotPaint() {
-    paint();
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(shotPaint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(shotPaint);
-}
-
-function runGame() {
-  const input = createInput();
-
-  canvas.addEventListener('pointerdown', (event) => {
-    if (screen === SCREEN_COVER) {
-      screen = SCREEN_PLAY;
-      requestAnimationFrame(paint);
-      return;
+  const act = (action) => {
+    if (action === 'again') {
+      state = newGame(seed);
+      beep('again');
+    } else if (action === 'submit') {
+      // Win and loss get their own sound; a plain submit keeps its click.
+      beep(state.status === 'won' ? 'win' : state.status === 'lost' ? 'lose' : 'submit');
+    } else if (action !== 'none') {
+      beep(action);
     }
-    const key = renderer.pickKey(event.clientX, event.clientY);
-    if (key) input.pushKey(key);
-    else if (world.state.over) input.pushKey('ENTER');
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    act(handleKey(state, e.key));
+    if (['Enter', 'Backspace', ' '].includes(e.key)) e.preventDefault();
   });
 
-  function applyEvents() {
-    const events = input.takeEvents();
-    if (events.length === 0) return;
-    // The cover eats the first gesture: it enters the game, it never types.
-    if (screen === SCREEN_COVER) {
-      screen = SCREEN_PLAY;
-      requestAnimationFrame(paint);
-      return;
-    }
-    let changed = false;
-    for (const ev of events) {
-      if (ev.type === 'letter') {
-        if (world.typeLetter(ev.ch)) sound.type();
-        changed = true;
-      } else if (ev.type === 'backspace') {
-        if (world.backspace()) sound.erase();
-        changed = true;
-      } else if (ev.type === 'freeze') {
-        if (world.useFreeze()) sound.freeze();
-        changed = true;
-      } else if (ev.type === 'enter') {
-        if (world.state.over) {
-          world.reset();
-          screen = SCREEN_PLAY;
-          changed = true;
-          announce('New game. Guess the shifting 5-letter word.');
-        } else {
-          const result = world.submit();
-          if (result === 'won') { screen = SCREEN_WIN; sound.win(); announce(`Won in ${world.state.guesses.length} guesses.`); }
-          else if (result === 'lost') { sound.lose(); announce('Game over. Out of guesses.'); }
-          else if (result === 'short') { sound.bad(); announce('Type 5 letters first.'); }
-          else sound.good();
-          changed = true;
-        }
-      }
-    }
-    if (changed) requestAnimationFrame(paint);
-  }
-
-  // Poll the queue on a light timer; key presses also wake it via keydown's
-  // default flow through the same timer (max 30 ms latency, no busy loop).
-  setInterval(applyEvents, 30);
-  announce('SHIFTWORD. Press any key to see the shifting word. The secret rotates after every guess. Press 0 to freeze once.');
-  requestAnimationFrame(paint);
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * VIEW_W;
+    const y = ((e.clientY - rect.top) / rect.height) * VIEW_H;
+    act(handleClick(state, x, y));
+  });
 }
-
-if (shot) runShot(shot);
-else runGame();

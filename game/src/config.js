@@ -1,61 +1,55 @@
-// SHIFTWORD — every tuning number and colour in one place.
-// Fixed 1280x720 logical field; the renderer scales it, so no rule depends on screen size.
-
-export const FIELD = { width: 1280, height: 720 };
-
+// SHIFTWORD Entry 4 — STRIP (Cabang C). Configuration, written fresh in this session.
+// Every frame is a gameplay frame: no cover screen, no title card.
+// One language: English, 100%. One source of truth for the shift: state.rotations.
 export const WORD_LEN = 5;
 export const MAX_GUESSES = 6;
-/** The fixed seed for Entry 1: the same secret word every load (deterministic for graders). */
 export const SEED = 20261204;
+// Highest shift the meter ever shows: after five submitted guesses the
+// sixth is typed at shift 5. Single source for the meter's node count.
+export const SHIFT_MAX = 5;
 
+// Canvas playfield (internal resolution; CSS scales it to the window).
+export const VIEW_W = 768;
+export const VIEW_H = 480;
+export const TILE = 44;
+export const TILE_GAP = 6;
+
+// Rotation flash: after a guess is submitted the row visibly slides left,
+// the first tile wrapping to the end. This is the twist, shown in pixels.
+export const ROTATION_FLASH_MS = 650;
+
+// Palette: Wordle-like, light board. Green = right spot, yellow = in word,
+// gray = not in the word. Frozen tiles get an ice-blue frame + snowflake.
 export const PALETTE = {
-  backdrop: '#0d1020',
-  field: '#171b31',
-  panel: '#232946',
-  panelLine: '#3a4066',
-  text: '#f4f1de',
-  muted: '#9aa0b8',
-  empty: '#2c3153',
-  filled: '#454b78',
-  correct: '#2a9d5c',
-  present: '#e0a100',
-  absent: '#4a4e69',
-  accent: '#ee6c4d',
-  freeze: '#6ec6e8',
-  frozen: '#2e5a7a',
-  key: '#3d4266',
-  keyText: '#f4f1de',
+  bg: '#ffffff',
+  ink: '#121213',
+  muted: '#787c7e',
+  tileBorder: '#d3d6da',
+  tileEmpty: '#ffffff',
+  green: '#6aaa64',
+  greenDark: '#538d4e',
+  yellow: '#c9b458',
+  gray: '#787c7e',
+  keyBg: '#d3d6da',
+  keyInk: '#121213',
+  meterTrack: '#e3e5e8',
+  meterNow: '#e8a33d',
+  meterDone: '#6aaa64',
+  frozenFrame: '#5aa9e6',
+  frozenTint: '#dcefff',
+  winGreen: '#538d4e',
+  danger: '#c0392b',
 };
 
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+export const KEYBOARD_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
-/**
- * The 3-line how-to-play panel, drawn ON the game screen at all times (judge criteria 1).
- * Entry 2 (Proposal A, Endo §13.2 point 4): the panel text is version A, verbatim —
- * colours judge the original word, but the win needs the shifted form.
- */
-export const RULES_LINES = [
-  'Guess the 5-letter word in 6 tries. Type + ENTER.',
-  'Colors always judge the ORIGINAL word — but to WIN, type the SHIFTED form ↻!',
-  '❄ FREEZE: press 0 or tap FREEZE, once. Green = right spot · Yellow = in word · Gray = no.',
-];
-
-/**
- * Entry 3 cover (Endo §2): the ONE rule sentence on the cover, big. The
- * "colors judge ORIGINAL" line stays in the in-play panel above, never on
- * the cover — the cover shows the twist, it does not explain it in prose.
- */
-export const COVER_RULE = 'Tebak kata 5 huruf — tiap tebakan menggeser kata. FREEZE membekukannya.';
-
-/** The shift the cover hero demonstrates: base word -> rotated twice. */
-export const COVER_SHIFT_DEMO = 2;
-
-/**
- * P0 FIX (Darul gate 23:05 WIB, 2026-12-04): the cover hero MUST use this
- * FIXED demo word and NEVER state.secret. The first build computed the hero
- * from the live secret, so the cover itself printed FIXES -> XESFI and a
- * player could read it and win on guess 1 (score 600, 3/3 seeds) — the same
- * P0 class Darul caught in E1 ("was: FIXES", 05:47 WIB). The secret stays
- * secret until the win/loss screen reveals it.
- */
-export const COVER_DEMO_WORD = 'PLACE';
+// One rule line, always visible in the play screen (English only).
+export const RULE_LINE = 'Each guess shifts the secret. Type the shifted form to win.';
+// Freeze panel line (kept from Entry 2, approved wording).
+export const FREEZE_LINE =
+  '\u2744 FREEZE: press 0 or tap FREEZE, once. Green = right spot \u00b7 Yellow = in word \u00b7 Gray = no.';
+export const FREEZE_ON_LINE = 'FREEZE ON \u2014 this guess won\u2019t shift.';
+export const WRONG_SHIFT_LINE = 'Right word \u2014 wrong shift! Type the shifted form.';
+export const NOT_IN_LIST_LINE = 'Not in word list.';
+export const WIN_TITLE = 'SOLVED';
+export const LOSE_TITLE = 'OUT OF GUESSES';

@@ -1,10 +1,9 @@
-// A small seeded random number generator (mulberry32), same pattern as the
-// starter kit: the same seed gives the same secret word, which is what makes
-// a round deterministic and screenshot scenes repeatable.
-
-export function createRandom(seed) {
-  let a = seed | 0;
-  return function random() {
+// Deterministic PRNG (mulberry32). No Math.random anywhere on a graded path:
+// the secret, the probes and every staged shot derive from the fixed seed only.
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -12,7 +11,8 @@ export function createRandom(seed) {
   };
 }
 
-/** Rotate a word left by one place: ABCDE -> BCDEA. The SHIFTWORD twist. */
-export function rotateLeft(word) {
-  return word.slice(1) + word[0];
+// Deterministic index in [0, n): one fresh stream per call, so the same
+// seed always picks the same index and nothing depends on call order.
+export function randomIndex(seed, n) {
+  return Math.floor(mulberry32(seed)() * n);
 }
